@@ -43,6 +43,9 @@ class ListContainer(QScrollArea):
     def getChecked(self) -> list[str]:
         return [item.getPath() for item in self.itemList if item.isChecked()]
 
+    def everyPath(self) -> list[str]:
+        return [item.getPath() for item in self.itemList]
+
     def getItems(self) -> list['DirectoryToCheck']:
         return self.itemList
 
@@ -170,8 +173,11 @@ class StartUpWidget(QWidget):
         if item.getPath() in self.config["targets"]:
             self.config["targets"].remove(item.getPath())
 
-    def getList(self) -> list[str]:
+    def getChecked(self) -> list[str]:
         return self.itemList.getChecked()
+
+    def getUnchecked(self) -> list[str]:
+        return [x for x in self.itemList.everyPath() if x in self.getChecked()]
 
     def validate_toggle_btn(self) -> None:
         items: list[DirectoryToCheck] = self.itemList.getItems()

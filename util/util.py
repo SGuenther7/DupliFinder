@@ -40,7 +40,9 @@ def loadCache(file: str) -> dict:
     return hashes
 
 # deletes hashes from deleted/moved files
-def validateCache(dictionary: dict):
+# ignore_list contains a list of directories which won't be validated 
+#       (their loaded hashes won't be removed even if their drive is currently unavailable)
+def validateCache(dictionary: dict, ignore_list):
 
     new_hashes = dict()
     status_str = "no cached hashes"
@@ -51,7 +53,16 @@ def validateCache(dictionary: dict):
     next_yield = 500
     for hash in dictionary:
 
-        new_values = [val for val in dictionary[hash] if Path(val).exists()]
+        if ignore_list:
+            values = dictionary[hash]
+            new_values = []
+            for val in values:
+                val: str
+                # if directory is inside one of the folders to be ignored
+                if len([val.startswith(folder) for folder in ignore_list]) > 0 or Path(val).exists():
+                    new_values.append(val)
+        else:
+            new_values = [val for val in dictionary[hash] if Path(val).exists()]
         items += 1
         if len(new_values) > 0:
             new_hashes[hash] = new_values
@@ -129,6 +140,8 @@ def addNewHashes(target_dirs: list[str], hashes:dict, results_file:str):
             tmp += [file]            
             hashes[hash] = tmp
 
+            status_str = status_str_format.format(items, amount, items/amount * 100, 
+                                                  formatBytes(os.path.getsize(file)))
             yield hashes, status_str
 
         # save between every 10 GB processed

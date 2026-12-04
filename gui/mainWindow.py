@@ -74,9 +74,11 @@ class MainWidget(QWidget):
             self.infoWidget.updateStatusAddedHashes("")
 
     def work(self):
-        directories_to_check = self.startup.getList()
+        directories_to_check = self.startup.getChecked()
         # if len(directories_to_check) == 0:
         #     return
+
+        ignore_list = self.startup.getUnchecked()
 
         # getting targets from config
         targets = self.config.get("targets", [])
@@ -91,13 +93,12 @@ class MainWidget(QWidget):
             json.dump(self.config, file)
 
         self.infoWidget.updateTargets(f"targets: {targets}")
-
         self.infoWidget.updateCurrentState("loading hashes")
         self.hashes = util.loadCache(self.results_file)
 
-        self._validateCache()
+        self._validateCache(ignore_list)
 
-        self._addingHashes(directories_to_check)
+        # self._addingHashes(directories_to_check)
 
         self.hashes = util.orderDupes(self.hashes)
         util.saveCache(self.hashes, self.results_file)
@@ -105,10 +106,10 @@ class MainWidget(QWidget):
         # get only duplicates
         self.dupes = util.getDupes(self.hashes)
 
-    def _validateCache(self):
+    def _validateCache(self, ignore_list):
         self.infoWidget.updateCurrentState("validating saved hashes")
 
-        data = util.validateCache(self.hashes)
+        data = util.validateCache(self.hashes, ignore_list)
         app = QApplication.instance()
 
         for updated_hashes, current_status_str in data:
